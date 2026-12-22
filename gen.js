@@ -86,7 +86,7 @@
   P.filter((p) => p.k === "m" && !p.cold && !p.ym).concat(P.filter((p) => p.k === "m" && p.ym)).forEach((p) => [3, 10].forEach((n) => {
     const d = p.ym ? "2026.10" : "2026.11.01", now = p.ym ? `今日は 2026.11.${String(n).padStart(2, "0")}（まだ開けていない）` : `今日は ${plusDays(d, n)}（まだ開けていない）`;
     add("shomi", `${p.id}-${n}`, { scene: label(p, d, { now }), text: "書いてある保存方法は守っていました。この食品は？",
-      opts: ["すぐに食べられなくなるわけではない", "1日でも過ぎたら、必ず捨てる", "過ぎたら、すぐに傷むという意味"], ans: "すぐに食べられなくなるわけではない", src: ["kigen", "loss"],
+      opts: ["すぐに食べられなくなるわけではない", "1日でも過ぎたら、その日のうちに必ず捨てる", "過ぎたら、すぐに傷んで食べられなくなるという意味"], ans: "すぐに食べられなくなるわけではない", src: ["kigen", "loss"],
       why: "「賞味期限」は、おいしく食べられる期限です。過ぎても、すぐに食べられなくなるわけではありません。見た目やにおいで確かめます。" });
   }));
   // いちばん多く使っている原材料（原材料は重さの多い順）
@@ -109,13 +109,13 @@
     });
   });
   // 栄養成分表示を読む（食塩相当量・熱量）
-  P.forEach((p) => {
+  P.forEach((p, pi) => {
     const n = p.n;
     add("salt", p.id, { scene: label(p, dateOf(p), { nut: true }), text: `${n[0].replace("あたり", "")}の塩分（食塩相当量）は？`,
       opts: [`${fmt(n[5])}g`, `${fmt(n[2])}g`, `${fmt(n[3])}g`].filter((v, i, a) => a.indexOf(v) === i), ans: `${fmt(n[5])}g`, src: ["nut"],
       why: "塩分は、栄養成分表示の「食塩相当量」を見ます。熱量・たんぱく質・脂質・炭水化物・食塩相当量の順に並んでいます。" });
     add("salt", p.id + "-e", { scene: label(p, dateOf(p), { nut: true }), text: `${n[0].replace("あたり", "")}のエネルギー（熱量）は？`,
-      opts: [`${n[1]}kcal`, `${Math.round(n[1] / 2)}kcal`, `${n[1] * 2}kcal`], ans: `${n[1]}kcal`, src: ["nut"],
+      opts: [`${n[1]}kcal`, ...[[1 / 2, 1 / 4], [1 / 2, 2], [2, 4]][pi % 3].map((m) => `${Math.round(n[1] * m)}kcal`)], ans: `${n[1]}kcal`, src: ["nut"],
       why: "エネルギーは、栄養成分表示のいちばん上の「熱量」です。どの量あたりの数かも一緒に見ます。" });
   });
 
@@ -162,7 +162,7 @@
   // 開けたあと
   P.filter((p) => p.k === "m" && !p.frozen).forEach((p) => [3, 7].forEach((n) => {
     add("open", `${p.id}-${n}`, { scene: label(p, p.ym ? "2027.06" : "2026.12.15", { now: `今日は 2026.11.${String(n + 2).padStart(2, "0")}・${n}日前に開けた` }), text: "賞味期限はまだ先です。この食品は？",
-      opts: ["開けたら、期限に関係なく早めに食べる", "書いてある期限まで、いつでも大丈夫", "開けると期限がのびる"], ans: "開けたら、期限に関係なく早めに食べる", src: ["kigen", "loss"],
+      opts: ["開けたら、期限に関係なく早めに食べる", "書いてある期限まで、いつでも食べても大丈夫", "開けると、書いてある期限が少しのびる"], ans: "開けたら、期限に関係なく早めに食べる", src: ["kigen", "loss"],
       why: "期限は、開ける前に、書いてある保存方法で保存したときのものです。開けたあとは当てはまらないので、早めに食べます。" });
   }));
   // 年月だけの賞味期限は、その月の終わりまで
@@ -177,7 +177,7 @@
   // 保存方法を守らなかったとき
   P.filter((p) => p.cold).forEach((p) => ["暖房の効いた部屋に半日出したままにした", "買い物のあと、車の中に3時間置いた"].forEach((w, i) => {
     add("hozon", `${p.id}-${i}`, { scene: label(p, p.k === "s" ? "2026.11.08" : "2026.11.20", { now: `今日は 2026.11.07・${w}` }), text: "この食品の期限はどうなる？",
-      opts: ["書いてある期限は当てはまらない", "期限まで大丈夫", "期限が1日のびる"], ans: "書いてある期限は当てはまらない", src: ["kigen", "loss"],
+      opts: ["書いてある期限は当てはまらない", "書いてある期限までなら大丈夫", "書いてある期限が1日だけのびる"], ans: "書いてある期限は当てはまらない", src: ["kigen", "loss"],
       why: "期限は、書いてある保存方法を守ったときのものです。「10℃以下で保存」を守らなかったら、期限は当てはまりません。" });
   }));
   // 2つの商品の比べっこ（同じ「1袋あたり」でない数は、そろえてから比べる）
@@ -198,7 +198,7 @@
     const s = Math.round(na * 2.54 / 100) / 10, w = Math.round(na / 100) / 10;
     const decoy = Math.round(na * 2.54 / 1000 * 2 * 10) / 10;
     add("natrium", "n" + na, { scene: { t: "raw", nm: ["スープの素", "せんべい", "ふりかけ", "たれ"][i % 4], line: `栄養成分表示（1袋あたり）… ナトリウム ${na}mg` }, text: "ナトリウムの量しか書いていません。塩分（食塩相当量）にすると、だいたい何g？",
-      opts: [`約${fmt(s)}g`, `約${fmt(w)}g`, `約${fmt(decoy)}g`].filter((x, k, a) => a.indexOf(x) === k), ans: `約${fmt(s)}g`, src: ["nut"],
+      opts: [`約${fmt(s)}g`, ...[[w, Math.round(w * 5) / 10], [w, decoy], [decoy, Math.round(decoy * 20) / 10]][i % 3].map((x) => `約${fmt(x)}g`)].filter((x, k, a) => a.indexOf(x) === k), ans: `約${fmt(s)}g`, src: ["nut"],
       why: `食塩相当量（g）は、ナトリウム（mg）×2.54÷1000 で出せます。${na}mg なら、約${fmt(s)}g です。` });
   });
   // 「乳」に見えて乳ではない言葉
@@ -227,7 +227,7 @@
   const SEIZO = [["りんご果汁", "ドイツ", "りんご"], ["チョコレート", "ベルギー", "カカオ豆"], ["オレンジ果汁", "ブラジル", "オレンジ"], ["ぶどう果汁", "チリ", "ぶどう"], ["小麦粉", "国内", "小麦"], ["トマトペースト", "イタリア", "トマト"]];
   SEIZO.forEach(([g, c, raw], i) => {
     add("seizo", "z" + i, { scene: { t: "raw", nm: "原材料名のいちばん前", line: `${g}（${c}製造）、…` }, text: `「${g}（${c}製造）」の「${c}」は何を表している？`,
-      opts: [`${g}を作った場所`, `${raw}を育てた場所`, "売っているお店の場所"], ans: `${g}を作った場所`, src: ["gen", "pam"],
+      opts: [`${g}を作った場所`, `${raw}を育てた場所（畑や海など）`, "売っているお店がある場所（店名の地域）"], ans: `${g}を作った場所`, src: ["gen", "pam"],
       why: `「○○製造」は、その原材料（${g}）を作った場所です。${raw}の産地とは限りません。` });
   });
   [["牛肉", "輸入"], ["豚肉", "輸入"], ["えび", "輸入"], ["大豆", "輸入"]].forEach(([g, w], i) => {
@@ -238,18 +238,18 @@
   // 原料原産地：書かれるのは重さ1位の原材料
   P.filter((p) => p.o && p.g.length >= 3 && !/製造/.test(p.o)).forEach((p) => {
     add("genzan", p.id, { scene: label(p, dateOf(p), { origin: true }), text: `原材料の中で、「${p.g[0][0]}」にだけ産地が書いてあります。なぜ？`,
-      opts: ["いちばん多く使っている原材料だから", "いちばん高い原材料だから", "体によい原材料だから"], ans: "いちばん多く使っている原材料だから", src: ["gen", "pam"],
+      opts: ["いちばん多く使っている原材料だから", "いちばん値段が高く高級な原材料だから", "体によいと国が決めた原材料だから"], ans: "いちばん多く使っている原材料だから", src: ["gen", "pam"],
       why: "加工食品は、重さがいちばん多い原材料の産地を書く決まりです（原料原産地表示）。ほかの原材料は書かなくてもかまいません。" });
   });
   // 「不使用」「無添加」の読み方
   P.filter((p) => p.t.length && !p.t.some((t) => /保存料/.test(t))).forEach((p) => {
     add("mutenka", p.id, { scene: label(p, dateOf(p), { front: "保存料不使用" }), text: "表に「保存料不使用」と書いてあります。正しい読み方は？",
-      opts: ["保存料は使っていない。ほかの添加物は使っていることがある", "添加物を1つも使っていない", "体によいと国が認めた"], ans: "保存料は使っていない。ほかの添加物は使っていることがある", src: ["fusiyo", "tenka"],
+      opts: ["保存料は使っていない。ほかの添加物は使っていることがある", "保存料もほかの添加物も、1つも使っていないと決まっている", "保存料の入っていない体によい食品だと国が認めた"], ans: "保存料は使っていない。ほかの添加物は使っていることがある", src: ["fusiyo", "tenka"],
       why: "「保存料不使用」は保存料のことだけです。ほかの添加物は、原材料名の「/」より後ろで確かめます。" });
   });
   ["ジャム", "ドレッシング", "ソーセージ"].forEach((s, i) => {
     add("mutenka", "m" + i, { scene: { t: "q", text: `${s}の表に、大きく「無添加」とだけ書いてあり、何を使っていないかは書いていません。` }, text: "",
-      opts: ["何を使っていないのか分からず、誤解をまねきやすい", "どんな添加物も使っていないと決まっている", "国が安全だと認めたしるし"], ans: "何を使っていないのか分からず、誤解をまねきやすい", src: ["fusiyo"],
+      opts: ["何を使っていないのか分からず、誤解をまねきやすい", "どんな添加物も使っていないと決まっている", "国が安全だと認めたことを表すしるし"], ans: "何を使っていないのか分からず、誤解をまねきやすい", src: ["fusiyo"],
       why: "国のガイドラインは、何を使っていないか書かない「無添加」を、誤解をまねくおそれがある表示としています。" });
   });
 
@@ -293,13 +293,21 @@
   }
   const pickKey = (R, kind) => { const ks = keysOf(kind); return ks[Math.floor(R() * ks.length)]; };
 
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-24 から上級の種類は前の日と重ならないよう回して選ぶ（上級の種類は4つだけで、1日3つを出すと前の日と7割重なった）。
+  // 足りない種類は「ふつう」から足す。今日のむずかしい1問は上級の3種類のほかから選ぶ。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-24";
+  const hardWin = (date) => hardPick(date, kindsOf(2), kindsOf(1), 3);
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。種類は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, HARD_ROT_FROM <= date ? kindsOf(2).filter((x) => !hardWin(date).includes(x)) : kindsOf(2), 1);
     return [...e, ...n, ...h].map((id) => pickKey(R, id));
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) { const R = rng(seedOf("hard:" + date)); return hardWin(date).map((k) => pickKey(R, k)); }
     const dh = BANK[dailyTags(date)[4]].kind, R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
     return h.map((id) => pickKey(R, id));
   }
